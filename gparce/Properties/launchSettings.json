@@ -2,7 +2,7 @@
   "profiles": {
     "gparce": {
       "commandName": "Project",
-      "commandLineArgs": "-i lists2223/ -s -o ggrr.json"
+      "commandLineArgs": " -i gr.json -c .\\sch.json -o mod_vesn_2025.xlsx -p .\\mod_pattern_1.xlsx"
     }
   }
 }

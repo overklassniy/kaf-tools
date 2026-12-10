@@ -2,7 +2,7 @@
   "profiles": {
     "ccgen": {
       "commandName": "Project",
-      "commandLineArgs": "-i .\\gr.json -o ttt -s \"M4;A9;B9;2\" -p .\\pat2.xlsx",
+      "commandLineArgs": "-i .\\jr.json -o test_out -p .\\cc_pattern.xlsx",
       "nativeDebugging": false
     }
   }

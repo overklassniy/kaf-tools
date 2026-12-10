@@ -109,7 +109,7 @@ try
                     //считываем его пока последовательность е закончится
 
 
-                    if (cell?.ToString() == "1")
+                    if (cell?.ToString() == "1" )
                     {
                         utils.Group group = new utils.Group();
 
@@ -121,20 +121,25 @@ try
 
                             if (val == null) break;
                             if (!Int32.TryParse(val, out var num))
-                                continue;
-                            if (num - 1 == i)
+                                num=0;
+                            if (num - 1 == i || num == 0)
                             {
                                 r.Row2 = i;
 
-                                var sn = ws.GetRow(row + i).GetCell(col + 1).ToString();
-                                var n = ws.GetRow(row + i).GetCell(col + 2).ToString();
-                                var ln = ws.GetRow(row + i).GetCell(col + 3).ToString();
+                                var sn = ws.GetRow(row + i).GetCell(col + 1)?.ToString();
+                                var n = ws.GetRow(row + i).GetCell(col + 2)?.ToString();
+                                var ln = ws.GetRow(row + i).GetCell(col + 3)?.ToString();
+                                var extra = ws.GetRow(row + i).GetCell(col + 4)?.ToString();
+
+                                if (sn == null || sn == "" )
+                                    break;
 
                                 Student student = new Student
                                 {
                                     Surname = sn,
                                     Name = n,
                                     Lastname = ln,
+                                    Extainfo = extra
                                 };
 
                                 //debug
@@ -155,19 +160,22 @@ try
                         if (group.Students.Count > 1)
                         {
 
-                            group.Name = ws.GetRow(row - 1).GetCell(col + 1).ToString();
-                            group.Direction = ws.GetRow(row - 1).GetCell(col + 3).ToString();
+                            group.Name = ws.GetRow(row - 1).GetCell(col + 1)?.ToString()?.Trim();
+                            group.Direction = ws.GetRow(row - 1).GetCell(col + 3)?.ToString()?.Trim();
 
                             var match = gr_regex.Match(group.Name);
                             if (match.Success)
                                 group.StandardName = match.Groups[0].Value;
                             groups.Groups.Add(group);
-
-                            var matches = direction_regex.Matches(group.Direction);
-                            foreach(Match m in matches)
+                            if (group.Direction != null)
                             {
-                                group.StandardDirection += m.Groups[0].Value + " ";
+                                var matches = direction_regex.Matches(group.Direction);
+                                foreach (Match m in matches)
+                                {
+                                    group.StandardDirection += m.Groups[0].Value + " ";
+                                }
                             }
+
                         }
 
                     }

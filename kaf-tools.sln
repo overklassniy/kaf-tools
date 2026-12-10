@@ -9,6 +9,16 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "utils", "utils\utils.csproj
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ccgen", "ccgen\ccgen.csproj", "{53D66B3D-AD49-4A28-B558-0B3B1C18C9DD}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "schedparce", "schedparce\schedparce.csproj", "{25D65256-8571-41DD-8975-E19B8DE737DC}"
+	ProjectSection(ProjectDependencies) = postProject
+		{A6D66632-4E41-45BC-BE23-9589B73F265F} = {A6D66632-4E41-45BC-BE23-9589B73F265F}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "modgen", "modgen\modgen.csproj", "{55978E29-19AE-4671-A943-CEBCBA9CC8E7}"
+	ProjectSection(ProjectDependencies) = postProject
+		{A6D66632-4E41-45BC-BE23-9589B73F265F} = {A6D66632-4E41-45BC-BE23-9589B73F265F}
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +37,14 @@ Global
 		{53D66B3D-AD49-4A28-B558-0B3B1C18C9DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{53D66B3D-AD49-4A28-B558-0B3B1C18C9DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{53D66B3D-AD49-4A28-B558-0B3B1C18C9DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{25D65256-8571-41DD-8975-E19B8DE737DC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{25D65256-8571-41DD-8975-E19B8DE737DC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{25D65256-8571-41DD-8975-E19B8DE737DC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{25D65256-8571-41DD-8975-E19B8DE737DC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{55978E29-19AE-4671-A943-CEBCBA9CC8E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{55978E29-19AE-4671-A943-CEBCBA9CC8E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{55978E29-19AE-4671-A943-CEBCBA9CC8E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{55978E29-19AE-4671-A943-CEBCBA9CC8E7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
