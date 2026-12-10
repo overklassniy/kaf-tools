@@ -1,4 +1,5 @@
 using OfficeOpenXml;
+using System.Text;
 using utils;
 
 namespace ccgen
@@ -104,6 +105,7 @@ namespace ccgen
             }
 
             FillTags(sheet, tags, group, year, tagRow);
+            RelocateYear(sheet, tags);
 
             // Автоширина столбцов ФИО по контенту
             AutoFitNameColumns(sheet, tags, tagRow, studentCount);
@@ -286,11 +288,11 @@ namespace ccgen
                         WriteCell(sheet, row + i, col, FormatInitials(student, nameInitial: true, patrInitial: true, fullName: false), student.IsHeadman);
                         break;
                     case 4:
-                        // Фамилия Имя
-                        WriteCell(sheet, row + i, col, JoinParts(student.Surname, student.Name), student.IsHeadman);
+                        // Фамилия Имя; многословные части сокращаются после первого слова
+                        WriteCell(sheet, row + i, col, JoinParts(AbbreviateMultiWord(student.Surname), AbbreviateMultiWord(student.Name)), student.IsHeadman);
                         break;
                     case 5:
-                        // Фамилия Имя О.
+                        // Фамилия Имя О.; многословные части сокращаются после первого слова
                         WriteCell(sheet, row + i, col, FormatInitials(student, nameInitial: false, patrInitial: true, fullName: true), student.IsHeadman);
                         break;
                 }
@@ -306,15 +308,30 @@ namespace ccgen
         }
 
         /// <summary>
+        /// Сокращает многословную часть ФИО: первое слово пишется полностью,
+        /// последующие — первой буквой с точкой («Бонге Каньиме» → «Бонге К.»).
+        /// </summary>
+        private static string AbbreviateMultiWord(string? part)
+        {
+            if (string.IsNullOrWhiteSpace(part))
+                return "";
+            var words = part.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var sb = new StringBuilder(words[0]);
+            for (int k = 1; k < words.Length; ++k)
+                sb.Append(' ').Append(words[k][0]).Append('.');
+            return sb.ToString();
+        }
+
+        /// <summary>
         /// Форматирует ФИО с инициалами по режимам %stud3% и %stud5%.
         /// </summary>
         private static string FormatInitials(Student student, bool nameInitial, bool patrInitial, bool fullName)
         {
-            var fio = student.Surname ?? "";
+            var fio = AbbreviateMultiWord(student.Surname);
             if (!string.IsNullOrWhiteSpace(student.Name))
-                fio += " " + (nameInitial ? student.Name.Trim()[0] + "." : student.Name.Trim());
+                fio += " " + (nameInitial ? student.Name.Trim()[0] + "." : AbbreviateMultiWord(student.Name));
             if (!string.IsNullOrWhiteSpace(student.Lastname))
-                fio += " " + (patrInitial ? student.Lastname.Trim()[0] + "." : student.Lastname.Trim());
+                fio += " " + (patrInitial ? student.Lastname.Trim()[0] + "." : AbbreviateMultiWord(student.Lastname));
             return fio;
         }
 
@@ -381,6 +398,32 @@ namespace ccgen
                     }
                     sheet.Column(col).Width = maxLen * 1.1 + 2;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Переносит ячейку учебного года в предпоследнюю колонку таблицы:
+        /// год пишется в строку тега %year% в колонку на одну левее правого края
+        /// использованного диапазона листа, исходная позиция тега очищается.
+        /// </summary>
+        private static void RelocateYear(ExcelWorksheet sheet, TagMap tags)
+        {
+            if (tags.Year.Count == 0)
+                return;
+            int lastCol = sheet.Dimension?.End?.Column ?? 0;
+            if (lastCol < 3)
+                return;
+            int targetCol = lastCol - 1;
+
+            foreach (var (row, col) in tags.Year)
+            {
+                if (col == targetCol)
+                    continue;
+                var source = sheet.Cells[row, col];
+                var target = sheet.Cells[row, targetCol];
+                target.StyleID = source.StyleID;
+                target.Value = source.Value;
+                source.Value = null;
             }
         }
 
