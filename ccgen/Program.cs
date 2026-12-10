@@ -1,32 +1,25 @@
-﻿
-using OfficeOpenXml;
-
-
-
-using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using OfficeOpenXml;
 using System.Text;
-using System.Text.Encodings.Web;
-
-using System.Security.Cryptography.X509Certificates;
-using System.Text.RegularExpressions;
-
+using System.Text.Json;
+using ccgen;
 using utils;
-
 
 ExcelPackage.License.SetNonCommercialPersonal("Gavrilov AG");
 
-Console.InputEncoding = Encoding.Unicode;
-Console.OutputEncoding = Encoding.Unicode;
+Console.InputEncoding = Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
 
+// Параметры командной строки
 string inputJson = "";
 string outFileName = "";
-string paternFile = "";
-
-
-FileInfo fi = new FileInfo("pattern.xlsx");
+string paternFile = "cc_pattern.xlsx";
+string groupFilter = "";
+string xlsHeadmanDir = "";
+string cliUrl = null;
+string cliKey = null;
+string yearOverride = "";
+int versionId = 0;
 bool singleFile = false;
-
 
 for (int i = 0; i < args.Length; ++i)
 {
@@ -37,13 +30,27 @@ for (int i = 0; i < args.Length; ++i)
             Console.WriteLine("ccgen [OPTIONS]");
             Console.WriteLine();
             Console.WriteLine("OPTIONS:");
-            Console.WriteLine("   -i FILE - входной файл");
-            Console.WriteLine("   -o PATH - путь до файла или директории с результатом");
+            Console.WriteLine("   -o PATH - путь до файла (с -g) или директории с результатом");
+            Console.WriteLine("   -p FILE - файл шаблона, def - cc_pattern.xlsx");
             Console.WriteLine("   -g - вывод в один файл");
-            Console.WriteLine("   -p FILE - файл шаблона с группами");
+            Console.WriteLine("   -grp LIST - имена групп через запятую, def - все группы версии");
+            Console.WriteLine("   -v ID - идентификатор версии журнала, def - текущая");
+            Console.WriteLine("   -x DIR - каталог xls для определения старост по жирному шрифту");
+            Console.WriteLine("   -i FILE - входной JSON-файл вместо API (legacy-режим)");
+            Console.WriteLine("   -y YEAR - учебный год для JSON-режима, например 2026/2027");
+            Console.WriteLine("   -u URL - базовый URL сервера mj (переопределяет конфиг)");
+            Console.WriteLine("   -k KEY - API-ключ mj (переопределяет конфиг)");
+            Console.WriteLine();
+            Console.WriteLine("      Источники данных о студентах: API системы «Модульный журнал»");
+            Console.WriteLine("      (конфиг ccgen.json, переменные MJ_API_URL/MJ_API_KEY или -u/-k)");
+            Console.WriteLine("      либо legacy JSON-файл формата gparce.");
+            Console.WriteLine();
             Console.WriteLine("      Теги в файле с шаблоном:");
             Console.WriteLine("      %group% - имя группы");
-            Console.WriteLine("      %nstud% - номер первого студента");
+            Console.WriteLine("      %year% - учебный год");
+            Console.WriteLine("      %nstud% - номер студента по порядку");
+            Console.WriteLine("      %zach% - номер зачётной книжки");
+            Console.WriteLine("      %surname%, %name%, %patr% - фамилия, имя, отчество по столбцам");
             Console.WriteLine("      %studN% - ФИО первого студента, где N=");
             Console.WriteLine("         1 - ФИО занимает 3 ячейки");
             Console.WriteLine("         2 - ФИО занимает 1 ячейку");
@@ -52,270 +59,187 @@ for (int i = 0; i < args.Length; ++i)
             Console.WriteLine("         5 - ФИО занимает 1 ячейку и записывается в формате Фамилия Имя О.");
             Console.WriteLine();
             return;
-            break;
         case "-i": inputJson = args[++i]; break;
         case "-o": outFileName = args[++i]; break;
         case "-p": paternFile = args[++i]; break;
         case "-g": singleFile = true; break;
-      
-
+        case "-grp": groupFilter = args[++i]; break;
+        case "-v": versionId = int.Parse(args[++i]); break;
+        case "-x": xlsHeadmanDir = args[++i]; break;
+        case "-y": yearOverride = args[++i]; break;
+        case "-u": cliUrl = args[++i]; break;
+        case "-k": cliKey = args[++i]; break;
     }
 }
 
-FileInfo out_fi = new FileInfo(outFileName);
-
-if (!Console.IsInputRedirected && inputJson == "")
+if (outFileName == "")
 {
-    Console.WriteLine("Для программы нет входных данных");
+    Console.WriteLine("Не задан путь вывода -o");
     return;
 }
 
-if (Console.IsInputRedirected && inputJson != "")
+if (!File.Exists(paternFile))
+{
+    Console.WriteLine($"Файл шаблона не найден: {paternFile}");
+    return;
+}
+
+// Загрузка данных о студентах
+GroupList grlist;
+string year;
+
+// stdin читается до EOF; пустой stdin (закрытый поток в скриптах) JSON-вводом не считается
+string stdinJson = "";
+if (Console.IsInputRedirected)
+{
+    stdinJson = Console.In.ReadToEnd();
+}
+
+if (stdinJson.Trim() != "" && inputJson != "")
 {
     Console.WriteLine("Неоднозначный ввод");
     return;
 }
 
-string json = "";
-string line = "";
+bool jsonMode = stdinJson.Trim() != "" || inputJson != "";
 
-if (Console.IsInputRedirected)
+if (jsonMode)
 {
-    var sr = new StringBuilder();
-
-    while ((line = Console.ReadLine()) != null && line != "")
+    string json;
+    if (stdinJson.Trim() != "")
     {
-        sr.AppendLine(line);
+        json = stdinJson;
     }
-    json = sr.ToString();
+    else
+    {
+        json = File.ReadAllText(inputJson, Encoding.UTF8);
+    }
+
+    grlist = JsonSerializer.Deserialize<GroupList>(json) ?? new GroupList();
+
+    // Год: из -y либо вычисляется из текущей даты — учебный год начинается в сентябре
+    if (yearOverride != "")
+    {
+        year = yearOverride;
+    }
+    else
+    {
+        var now = DateTime.Now;
+        int y = now.Month >= 9 ? now.Year : now.Year - 1;
+        year = $"{y}/{y + 1}";
+    }
 }
 else
 {
-    json = File.ReadAllText(inputJson, Encoding.UTF8);
-}
-
-
-
-JsonSerializerOptions options = new JsonSerializerOptions
-{
-    Encoder = JavaScriptEncoder.Create(),
-};
-
-var grlist = JsonSerializer.Deserialize<GroupList>(json, options);
-
-Console.WriteLine(json);
-
-
-ExcelPackage? package  = null;
-//ExcelWorksheet? paternSheet = null;
-
-if (paternFile == "")
-{
-    package = new ExcelPackage(new FileInfo(paternFile));
-    //paternSheet = package.Workbook.Worksheets[0];
-
-}
-else
-{
-    package = new ExcelPackage(new FileInfo(paternFile));
-    //paternSheet = package.Workbook.Worksheets[0];
-}
-
-
-List<(ExcelPackage?,string)> packages = new List<(ExcelPackage?,string)>();
-if (singleFile)
-{
-    packages.Add((new ExcelPackage(),new FileInfo(outFileName).Name));
-}
-
-    foreach (utils.Group gr in grlist.Groups)
+    // Режим API внешней системы
+    var connection = ConfigLoader.Resolve(cliUrl, cliKey);
+    if (connection.BaseUrl == "" || connection.ApiKey == "")
     {
-        if (!singleFile)
-        {
-            packages.Add((new ExcelPackage(), gr.Name));
-        }
-
-        int num = 1;
-        foreach (var paternSheet in package.Workbook.Worksheets)
-        {
-            
-            List<(int, int)> grnamecells = new List<(int, int)>();
-            List<(int, int)> studcells = new List<(int, int)>();
-            List<(int, int)> studnumcells = new List<(int, int)>();
-
-            Dictionary<string, List<(int, int)>> tags = new Dictionary<string, List<(int, int)>>();
-            tags["%group%"] = new List<(int, int)>();
-            tags["%stud1%"] = new List<(int, int)>();
-            tags["%stud2%"] = new List<(int, int)>();
-            tags["%stud3%"] = new List<(int, int)>();
-            tags["%stud4%"] = new List<(int, int)>();
-            tags["%stud5%"] = new List<(int, int)>();
-            tags["%nstud%"] = new List<(int, int)>();
-
-            var tagregexes = tags.Keys.Select(x => new Regex(x)).ToList();  
-
-            for (int i = 1; i < 100; ++i)
-                for (int j = 1; j < 100; ++j)
-                {
-                    var s = paternSheet.Cells[i, j].Value?.ToString();
-                    if (s == null) continue;
-
-                    if (tags.Keys.Contains(s))
-                        tags[s].Add((i, j));
-                }
-        string sheetname = gr.Name + " " + (num).ToString();
-        num++;
-            Console.WriteLine(sheetname);
-            var curSheet = packages.Last().Item1?.Workbook.Worksheets.Add(sheetname,paternSheet);
-
-            tags["%group%"].ForEach(x => curSheet.Cells[x.Item1, x.Item2].Value = gr.Name);
-
-
-            for (int i = 0; i < gr.Students.Count; ++i)
-            {
-
-                foreach (var cell_index in tags["%nstud%"])
-                {
-                    var cell = curSheet.Cells[cell_index.Item1, cell_index.Item2];
-                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column].Value = i + 1;
-
-                    if (gr.Students[i].IsHeadman)
-                    {
-                        curSheet.Cells[cell.Start.Row + i, cell.Start.Column].Style.Font.Bold = true;
-                    }
-                }
-
-            
-
-            var studtags = tags.Where(x => x.Key == "%stud1%" || x.Key == "%stud2%" || x.Key == "%stud3%" || x.Key == "%stud4%" || x.Key == "%stud5%").ToArray();
-            foreach (var x in studtags)
-            {
-                int mode = int.Parse(x.Key[x.Key.Length - 2].ToString());
-
-                foreach (var cell_index in x.Value)
-                {
-                    var cell = curSheet.Cells[cell_index.Item1, cell_index.Item2];
-
-                    switch (mode)
-                    {
-                        case 1:
-                            {
-
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Value = gr.Students[i].Surname;
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 1].Value = gr.Students[i].Name;
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 2].Value = gr.Students[i].Lastname;
-
-                                if (gr.Students[i].IsHeadman)
-                                {
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Style.Font.Bold = true;
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 1].Style.Font.Bold = true;
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 2].Style.Font.Bold = true;
-                                }
-
-                                break;
-                            }
-                        case 2:
-                            {
-                                var fio = gr.Students[i].Surname;
-
-                                if (gr.Students[i].Name != "")
-                                    fio += " "+gr.Students[i].Name;
-
-                                if (gr.Students[i].Surname != "")
-                                    fio += " "+gr.Students[i].Surname;
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Lastname))
-                                    fio += " " + gr.Students[i].Lastname;
-
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Value = fio;
-
-
-                                if (gr.Students[i].IsHeadman)
-                                {
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Style.Font.Bold = true;
-                                }
-                                break;
-                            }
-                        case 3:
-                            {
-                                var fio = gr.Students[i].Surname;
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Name))
-                                    fio += " " + gr.Students[i].Name[0] + ".";
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Lastname))
-                                    fio += " " + gr.Students[i].Lastname[0] + ".";
-
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Value = fio;
-
-
-                                if (gr.Students[i].IsHeadman)
-                                {
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Style.Font.Bold = true;
-                                }
-                                break;
-                                
-                            }
-                        case 4:
-                            {
-                                var fio = gr.Students[i].Surname;
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Name))
-                                    fio += " "+gr.Students[i].Name;
-
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Value = fio;
-
-
-                                if (gr.Students[i].IsHeadman)
-                                {
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Style.Font.Bold = true;
-                                }
-                                break;
-                            }
-                        case 5:
-                            {
-                                var fio = gr.Students[i].Surname;
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Name))
-                                    fio +=" "+gr.Students[i].Name;
-
-                                if (!String.IsNullOrWhiteSpace(gr.Students[i].Lastname))
-                                    fio += " "+gr.Students[i].Lastname[0] + ".";
-
-                                curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Value = fio;
-
-
-                                if (gr.Students[i].IsHeadman)
-                                {
-                                    curSheet.Cells[cell.Start.Row + i, cell.Start.Column + 0].Style.Font.Bold = true;
-                                }
-                                break;
-                            }
-                    }
-                }
-            }
-
-              
-
-            }
-        }
-
-        
-
+        Console.WriteLine("Не заданы параметры подключения к mj: создайте ccgen.json,");
+        Console.WriteLine("задайте MJ_API_URL/MJ_API_KEY или передайте -u URL -k KEY");
+        return;
     }
+
+    var client = new MjClient(connection);
+    try
+    {
+        var version = versionId > 0
+            ? await client.GetVersionAsync(versionId)
+            : await client.GetCurrentVersionAsync();
+        year = version.AcademicYear;
+        Console.WriteLine($"Версия журнала: {version.DisplayName ?? year}");
+
+        Console.WriteLine("Загрузка студентов из API...");
+        var students = await client.GetAllStudentsAsync(versionId > 0 ? versionId : null);
+        Console.WriteLine($"Получено студентов: {students.Count}");
+
+        // Группировка студентов по имени группы — серверного списка групп в API нет
+        grlist = new GroupList();
+        foreach (var gr in students.GroupBy(s => s.GroupName ?? ""))
+        {
+            if (gr.Key == "")
+                continue;
+            var group = new utils.Group { Name = gr.Key };
+            foreach (var s in gr.OrderBy(s => s.LastName ?? "").ThenBy(s => s.FirstName ?? ""))
+            {
+                group.Students.Add(new Student
+                {
+                    Surname = s.LastName ?? "",
+                    Name = s.FirstName ?? "",
+                    Lastname = s.Patronymic ?? "",
+                    RecordBookNumber = s.Id,
+                });
+            }
+            grlist.Groups.Add(group);
+        }
+        grlist.Groups.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.Ordinal));
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Ошибка обращения к API: {ex.Message}");
+        return;
+    }
+}
+
+// Фильтр групп
+if (groupFilter != "")
+{
+    var wanted = groupFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var found = new HashSet<string>();
+    grlist.Groups = grlist.Groups.Where(g =>
+    {
+        if (wanted.Contains(g.Name))
+        {
+            found.Add(g.Name);
+            return true;
+        }
+        return false;
+    }).ToList();
+
+    foreach (var w in wanted.Where(w => !found.Contains(w)))
+        Console.WriteLine($"Предупреждение: группа «{w}» не найдена");
+}
+
+if (grlist.Groups.Count == 0)
+{
+    Console.WriteLine("Нет групп для генерации");
+    return;
+}
+
+// Определение старост из xls-файлов
+if (xlsHeadmanDir != "")
+{
+    var matched = HeadmanMatcher.Apply(grlist, xlsHeadmanDir);
+    Console.WriteLine($"Старосты из xls: сопоставлено {matched}");
+}
+
+// Генерация
+var templatePackage = new ExcelPackage(new FileInfo(paternFile));
 
 if (singleFile)
 {
-    packages[0].Item1.SaveAs($"{outFileName}.xlsx");
+    var package = new ExcelPackage();
+    foreach (var gr in grlist.Groups)
+        TemplateEngine.RenderGroup(templatePackage, package, gr, year);
+
+    TemplateEngine.FixSheetSelection(package);
+    package.SaveAs($"{outFileName}.xlsx");
+    Console.WriteLine($"Записан файл {outFileName}.xlsx");
 }
 else
 {
-    Directory.CreateDirectory($"{outFileName}");
-    foreach (var p in packages)
+    Directory.CreateDirectory(outFileName);
+    foreach (var gr in grlist.Groups)
     {
-        p.Item1.SaveAs($"{outFileName}\\{p.Item2}.xlsx");
+        var package = new ExcelPackage();
+        TemplateEngine.RenderGroup(templatePackage, package, gr, year);
+        TemplateEngine.FixSheetSelection(package);
+
+        var fileName = gr.Name ?? "group";
+        foreach (var ch in Path.GetInvalidFileNameChars())
+            fileName = fileName.Replace(ch, '_');
+
+        package.SaveAs(Path.Combine(outFileName, $"{fileName}.xlsx"));
     }
+    Console.WriteLine($"Записано файлов: {grlist.Groups.Count} в каталог {outFileName}");
 }
-
-
-//Console.ReadKey();
