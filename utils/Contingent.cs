@@ -2,10 +2,18 @@
 {
     public class Student
     {
-        public string Name { set; get; } 
+        public string Name { set; get; }
         public string Surname { set; get; }
         public string Lastname { set; get; }
         public bool IsHeadman { set; get; } = false;
+
+        /// <summary>
+        /// Номер зачётной книжки студента. 0 — номер неизвестен.
+        /// </summary>
+        /// <remarks>
+        /// При получении данных из API внешней системы совпадает с id студента.
+        /// </remarks>
+        public long RecordBookNumber { set; get; } = 0;
 
         public string Extainfo { set; get; }
 
