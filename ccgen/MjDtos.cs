@@ -41,7 +41,7 @@ namespace ccgen
         public string? DisplayName { get; set; }
 
         /// <summary>
-        /// Учебный год в формате карты: «2026/2027».
+        /// Учебный год в формате контрольной карты: «2026/2027».
         /// </summary>
         public string AcademicYear => $"{Year}/{Year + 1}";
     }

@@ -1,26 +1,22 @@
-﻿// See https://aka.ms/new-console-template for more information
-
-using System.Text;
+﻿using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using utils;
 
-
-
-
 Console.InputEncoding = Encoding.Unicode;
 Console.OutputEncoding = Encoding.Unicode;
 
-///Входной каталог
+// Входной каталог
 string xlsdir = ".\\";
-///Имя выходного Json
+
+// Имя выходного JSON-файла
 string outJsonName = "";
 
 bool noFileOutput = false;
 
-///Вывод в стандартный поток
+// Признак вывода результата в стандартный поток
 bool toStd = false;
 
 for (int i = 0; i < args.Length; ++i)
@@ -29,16 +25,15 @@ for (int i = 0; i < args.Length; ++i)
     {
         case "-?":
             Console.WriteLine();
-            Console.WriteLine("gparce [OPTIONS]");
+            Console.WriteLine("gparce [ПАРАМЕТРЫ]");
             Console.WriteLine();
-            Console.WriteLine("OPTIONS:");
-            Console.WriteLine("   -i DIR - директория входных файлов, xls[x] со списками групп, def - ./");
-            Console.WriteLine("   -o FILE - выходной файл (JSON), def - пусто");
-            Console.WriteLine("   -s - вывод в стандартный поток");
+            Console.WriteLine("ПАРАМЕТРЫ:");
+            Console.WriteLine("   -i DIR — каталог входных файлов xls/xlsx со списками групп, по умолчанию ./");
+            Console.WriteLine("   -o FILE — выходной JSON-файл, по умолчанию не задаётся");
+            Console.WriteLine("   -s — дополнительно вывести JSON в стандартный поток");
             Console.WriteLine();
 
             return;
-            break;
         case "-i": xlsdir = args[++i]; break;
         case "-o": outJsonName = args[++i]; break;
         case "-s": toStd = true; break;

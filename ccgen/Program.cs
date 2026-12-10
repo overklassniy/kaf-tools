@@ -27,36 +27,36 @@ for (int i = 0; i < args.Length; ++i)
     {
         case "-?":
             Console.WriteLine();
-            Console.WriteLine("ccgen [OPTIONS]");
+            Console.WriteLine("ccgen [ПАРАМЕТРЫ]");
             Console.WriteLine();
-            Console.WriteLine("OPTIONS:");
-            Console.WriteLine("   -o PATH - путь до файла (с -g) или директории с результатом");
-            Console.WriteLine("   -p FILE - файл шаблона, def - cc_pattern.xlsx");
-            Console.WriteLine("   -g - вывод в один файл");
-            Console.WriteLine("   -grp LIST - имена групп через запятую, def - все группы версии");
-            Console.WriteLine("   -v ID - идентификатор версии журнала, def - текущая");
-            Console.WriteLine("   -x DIR - каталог xls для определения старост по жирному шрифту");
-            Console.WriteLine("   -i FILE - входной JSON-файл вместо API (legacy-режим)");
-            Console.WriteLine("   -y YEAR - учебный год для JSON-режима, например 2026/2027");
-            Console.WriteLine("   -u URL - базовый URL сервера mj (переопределяет конфиг)");
-            Console.WriteLine("   -k KEY - API-ключ mj (переопределяет конфиг)");
+            Console.WriteLine("ПАРАМЕТРЫ:");
+            Console.WriteLine("   -o PATH — путь к файлу (с -g) или каталогу результата");
+            Console.WriteLine("   -p FILE — файл шаблона, по умолчанию cc_pattern.xlsx");
+            Console.WriteLine("   -g — вывод в один файл");
+            Console.WriteLine("   -grp LIST — имена групп через запятую, по умолчанию все группы версии");
+            Console.WriteLine("   -v ID — идентификатор версии журнала, по умолчанию текущая");
+            Console.WriteLine("   -x DIR — каталог xls для определения старост по жирному шрифту");
+            Console.WriteLine("   -i FILE — входной JSON-файл вместо API (режим совместимости)");
+            Console.WriteLine("   -y YEAR — учебный год для режима JSON, например 2026/2027");
+            Console.WriteLine("   -u URL — базовый URL сервера mj (переопределяет конфигурацию)");
+            Console.WriteLine("   -k KEY — API-ключ mj (переопределяет конфигурацию)");
             Console.WriteLine();
             Console.WriteLine("      Источники данных о студентах: API системы «Модульный журнал»");
-            Console.WriteLine("      (конфиг ccgen.json, переменные MJ_API_URL/MJ_API_KEY или -u/-k)");
-            Console.WriteLine("      либо legacy JSON-файл формата gparce.");
+            Console.WriteLine("      (конфигурация ccgen.json, переменные MJ_API_URL/MJ_API_KEY или -u/-k)");
+            Console.WriteLine("      либо JSON-файл формата gparce в режиме совместимости.");
             Console.WriteLine();
-            Console.WriteLine("      Теги в файле с шаблоном:");
-            Console.WriteLine("      %group% - имя группы");
-            Console.WriteLine("      %year% - учебный год");
-            Console.WriteLine("      %nstud% - номер студента по порядку");
-            Console.WriteLine("      %zach% - номер зачётной книжки");
-            Console.WriteLine("      %surname%, %name%, %patr% - фамилия, имя, отчество по столбцам");
-            Console.WriteLine("      %studN% - ФИО первого студента, где N=");
-            Console.WriteLine("         1 - ФИО занимает 3 ячейки");
-            Console.WriteLine("         2 - ФИО занимает 1 ячейку");
-            Console.WriteLine("         3 - ФИО занимает 1 ячейку и записывается в формате Фамилия И. О.");
-            Console.WriteLine("         4 - ФИО занимает 1 ячейку и записывается в формате Фамилия Имя");
-            Console.WriteLine("         5 - ФИО занимает 1 ячейку и записывается в формате Фамилия Имя О.");
+            Console.WriteLine("      Теги в файле шаблона:");
+            Console.WriteLine("      %group% — имя группы");
+            Console.WriteLine("      %year% — учебный год");
+            Console.WriteLine("      %nstud% — номер студента по порядку");
+            Console.WriteLine("      %zach% — номер зачётной книжки");
+            Console.WriteLine("      %surname%, %name%, %patr% — фамилия, имя, отчество по столбцам");
+            Console.WriteLine("      %studN% — ФИО первого студента, где N=");
+            Console.WriteLine("         1 — ФИО занимает 3 ячейки");
+            Console.WriteLine("         2 — ФИО занимает 1 ячейку");
+            Console.WriteLine("         3 — ФИО занимает 1 ячейку в формате Фамилия И. О.");
+            Console.WriteLine("         4 — ФИО занимает 1 ячейку в формате Фамилия Имя");
+            Console.WriteLine("         5 — ФИО занимает 1 ячейку в формате Фамилия Имя О.");
             Console.WriteLine();
             return;
         case "-i": inputJson = args[++i]; break;
@@ -88,7 +88,7 @@ if (!File.Exists(paternFile))
 GroupList grlist;
 string year;
 
-// stdin читается до EOF; пустой stdin (закрытый поток в скриптах) JSON-вводом не считается
+// Стандартный ввод читается до конца потока; пустой поток в скриптах JSON-вводом не считается
 string stdinJson = "";
 if (Console.IsInputRedirected)
 {

@@ -8,7 +8,7 @@ namespace ccgen
     public class MjConfig
     {
         /// <summary>
-        /// Базовый URL сервера mj, например https://modul-dev.stankin.ru
+        /// Базовый URL сервера mj, например https://modul.stankin.ru
         /// </summary>
         public string? BaseUrl { get; set; }
 

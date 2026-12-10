@@ -7,7 +7,7 @@ namespace ccgen
     /// Эвристика: точный масштаб вычисляет сам Excel при печати, здесь
     /// используется оценка высоты строк и ширины колонок с запасом
     /// <see cref="SafetyMargin"/> в сторону уменьшения запасных строк.
-    /// Масштаб fit-to-width: если контент шире страницы, Excel равномерно
+    /// Масштабирование по ширине (FitToWidth): если контент шире страницы, Excel равномерно
     /// ужимает всё, и на страницу по высоте помещается больше строк —
     /// это учитывается через масштабный коэффициент.
     /// </remarks>
@@ -26,14 +26,14 @@ namespace ccgen
 
         /// <summary>
         /// Полезная высота страницы А4 книжной ориентации с полями шаблона
-        /// (0.75in сверху и снизу): 841.89pt минус 108pt полей, пункты.
-        /// Колонтитулы (0.3in) умещаются внутри полей.
+        /// (0.75 дюйма сверху и снизу): 841.89 пункта минус 108 пунктов полей.
+        /// Колонтитулы (0.3 дюйма) умещаются внутри полей.
         /// </summary>
         public const double PrintableHeightPt = 733.89;
 
         /// <summary>
-        /// Полезная ширина страницы А4 с полями шаблона (0.25in слева и справа):
-        /// 595.3pt минус 36pt полей, пункты.
+        /// Полезная ширина страницы А4 с полями шаблона (0.25 дюйма слева и справа):
+        /// 595.3 пункта минус 36 пунктов полей.
         /// </summary>
         public const double PrintableWidthPt = 559.3;
 
@@ -72,6 +72,11 @@ namespace ccgen
         /// <summary>
         /// Минимальное число страниц, на которое помещается список из studentCount студентов.
         /// </summary>
+        /// <param name="studentCount">Число студентов в группе.</param>
+        /// <param name="fixedHeightPt">Суммарная высота строк вне зоны студентов, пункты.</param>
+        /// <param name="studentRowHeightPt">Высота одной строки студента, пункты.</param>
+        /// <param name="contentWidthUnits">Суммарная ширина колонок в символьных единицах Excel.</param>
+        /// <returns>Минимальное число страниц.</returns>
         public static int MinPages(int studentCount, double fixedHeightPt, double studentRowHeightPt, double contentWidthUnits)
         {
             for (int pages = 1; pages < 100; ++pages)
@@ -90,6 +95,12 @@ namespace ccgen
         /// страницы; тот же коэффициент уменьшает высоты, поэтому эффективная
         /// высота страницы в единицах контента равна printableHeight / scale.
         /// </remarks>
+        /// <param name="rowCount">Число строк зоны студентов.</param>
+        /// <param name="pages">Число страниц, на которые должен поместиться контент.</param>
+        /// <param name="fixedHeightPt">Суммарная высота строк вне зоны студентов, пункты.</param>
+        /// <param name="studentRowHeightPt">Высота одной строки студента, пункты.</param>
+        /// <param name="contentWidthUnits">Суммарная ширина колонок в символьных единицах Excel.</param>
+        /// <returns>Признак того, что контент помещается на заданное число страниц.</returns>
         public static bool FitsInPages(int rowCount, int pages, double fixedHeightPt, double studentRowHeightPt, double contentWidthUnits)
         {
             double contentWidthPt = contentWidthUnits * CharUnitPt;

@@ -72,7 +72,7 @@ namespace utils
                             if (rects.Select(x => x.IsThere(row, col)).Any(x => x == true))
                                 continue;
 
-                            // Ищем единицу на листе Экселя; если под ней столбик
+                            // Ищем ячейку со значением 1; если под ней столбик
                             // 1 2 3 ..., то это список группы — считываем его,
                             // пока последовательность не закончится
                             if (cell?.ToString() == "1")
@@ -153,36 +153,37 @@ namespace utils
     }
 
     /// <summary>
-    /// Прямоугольник на листе Экселя.
+    /// Прямоугольный диапазон на листе Excel.
     /// </summary>
     public class Rect
     {
         /// <summary>
-        /// Верхняя граница, включительно
+        /// Верхняя граница диапазона, включительно.
         /// </summary>
         public int Row1 { set; get; }
+
         /// <summary>
-        /// Левая граница, включительно
+        /// Левая граница диапазона, включительно.
         /// </summary>
         public int Col1 { set; get; }
+
         /// <summary>
-        /// Нижняя строка, включительно
+        /// Нижняя граница диапазона, включительно.
         /// </summary>
         public int Row2 { set; get; }
+
         /// <summary>
-        /// Правая граница включительно
+        /// Правая граница диапазона, включительно.
         /// </summary>
         public int Col2 { set; get; }
 
-        /// <summary>
-        /// Попадает ли ячейка row col в прямоугольник?
-        /// </summary>
-        /// <param name="row"></param>
-        /// <param name="col"></param>
-        /// <returns>Да/нет</returns>
+        /// <summary>Проверяет, попадает ли ячейка в прямоугольный диапазон.</summary>
+        /// <param name="row">Номер строки ячейки.</param>
+        /// <param name="col">Номер столбца ячейки.</param>
+        /// <returns>Признак попадания ячейки в диапазон.</returns>
         public bool IsThere(int row, int col)
         {
             return row >= Row1 && row <= Row2 && col >= Col1 && col <= Col2;
         }
-    };
+    }
 }

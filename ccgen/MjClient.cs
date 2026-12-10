@@ -90,6 +90,10 @@ namespace ccgen
         /// <summary>
         /// Получает одну страницу списка студентов.
         /// </summary>
+        /// <param name="page">Номер страницы.</param>
+        /// <param name="perPage">Размер страницы.</param>
+        /// <param name="journalVersionId">Идентификатор версии журнала или null для версии по умолчанию.</param>
+        /// <returns>Страница со студентами и общим числом записей.</returns>
         private async Task<StudentsPageDto> GetStudentsPageAsync(int page, int perPage, int? journalVersionId)
         {
             var url = $"/api/v1/students?page={page}&per_page={perPage}";
@@ -108,6 +112,10 @@ namespace ccgen
         /// фрагментом ответа и подсказкой для типичных случаев:
         /// 401 — невалидный ключ, 403 — не хватает прав (нужно students.view).
         /// </remarks>
+        /// <typeparam name="T">Модель ответа API.</typeparam>
+        /// <param name="relativeUrl">Относительный URL endpoint-а API.</param>
+        /// <returns>Десериализованный ответ API.</returns>
+        /// <exception cref="InvalidOperationException">Сервер вернул ошибку HTTP.</exception>
         private async Task<T?> GetJson<T>(string relativeUrl)
         {
             var response = await _http.GetAsync(_baseUrl + relativeUrl);
